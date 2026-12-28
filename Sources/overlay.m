@@ -316,20 +316,37 @@ static CAGradientLayer *_nv_grad(CGRect f) {
 @property (nonatomic, weak) NVPanel *pn;
 @end
 
+static UIImage *_nv_star_img(CGFloat sz) {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(sz, sz), NO, 0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    CGFloat cx = sz / 2, cy = sz / 2, r = sz * 0.42, ri = sz * 0.12;
+    UIBezierPath *p = [UIBezierPath bezierPath];
+    for (int i = 0; i < 8; i++) {
+        CGFloat a = (i * M_PI / 4) - M_PI / 2;
+        CGFloat cr = (i % 2 == 0) ? r : ri;
+        CGPoint pt = CGPointMake(cx + cr * cos(a), cy + cr * sin(a));
+        i == 0 ? [p moveToPoint:pt] : [p addLineToPoint:pt];
+    }
+    [p closePath];
+    [[UIColor colorWithRed:0.72 green:0.55 blue:0.92 alpha:0.9] setFill];
+    [p fill];
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
 @implementation NVFab
 - (instancetype)initWithFrame:(CGRect)f {
     self = [super initWithFrame:f];
     if (!self) return nil;
     self.backgroundColor = [UIColor clearColor];
-    self.layer.shadowColor = _nv_p1().CGColor;
-    self.layer.shadowOpacity = 0.5;
-    self.layer.shadowRadius = 10;
+    self.layer.shadowColor = [UIColor colorWithRed:0.72 green:0.55 blue:0.92 alpha:1].CGColor;
+    self.layer.shadowOpacity = 0.6;
+    self.layer.shadowRadius = 8;
     self.layer.shadowOffset = CGSizeMake(0, 2);
     UIImageView *l = [[UIImageView alloc] initWithFrame:self.bounds];
-    l.image = _nv_logo();
-    l.contentMode = UIViewContentModeScaleAspectFill;
-    l.layer.cornerRadius = f.size.width / 2;
-    l.clipsToBounds = YES;
+    l.image = _nv_star_img(f.size.width);
+    l.contentMode = UIViewContentModeScaleAspectFit;
     l.tag = 99;
     [self addSubview:l];
     self.alpha = 0;
