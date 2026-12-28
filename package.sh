@@ -27,6 +27,9 @@ Maintainer: x6x3
 Author: x6x3
 Section: Tweaks
 Depends: firmware (>= 14.0)
+Icon: https://x6x3.github.io/repo/icons/novella.png
+Depiction: https://x6x3.github.io/repo/novella.html
+SileoDepiction: https://x6x3.github.io/repo/novella.json
 EOF
     DEB="$OUT/${FIN}_${V}.deb"
     dpkg-deb --root-owner-group -Zxz -b "$D" "$DEB" 2>/dev/null || dpkg-deb --root-owner-group -b "$D" "$DEB"
