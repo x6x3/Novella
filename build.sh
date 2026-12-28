@@ -21,7 +21,7 @@ for A in arm64 arm64e; do
 done
 xcrun --sdk iphoneos clang -arch arm64 -arch arm64e -isysroot "$SDK" -miphoneos-version-min=$MIN \
     -dynamiclib -install_name "@rpath/Novella.dylib" \
-    -framework Foundation -framework UIKit -framework StoreKit -framework Security -lobjc \
+    -framework Foundation -framework UIKit -framework StoreKit -framework Security -framework QuartzCore -framework CoreGraphics -lobjc \
     "${TL[@]}" -o "$OUT/Novella.dylib"
 sg "$OUT/Novella.dylib"
 PB="$OUT/NovellaPrefs.bundle"
@@ -32,9 +32,9 @@ xcrun --sdk iphoneos clang -arch arm64 -arch arm64e -isysroot "$SDK" -miphoneos-
     "${PL[@]}" -o "$PB/NovellaPrefs"
 sg "$PB/NovellaPrefs"
 cp Sources/Info.plist "$PB/Info.plist"
-sips -z 58 58 icon.png --out "$PB/icon.png" >/dev/null
-sips -z 116 116 icon.png --out "$PB/icon@2x.png" >/dev/null
-sips -z 174 174 icon.png --out "$PB/icon@3x.png" >/dev/null
+sips -z 29 29 icon.png --out "$PB/icon.png" >/dev/null
+sips -z 58 58 icon.png --out "$PB/icon@2x.png" >/dev/null
+sips -z 87 87 icon.png --out "$PB/icon@3x.png" >/dev/null
 lipo -info "$OUT/Novella.dylib"
 lipo -info "$PB/NovellaPrefs"
 echo "[+] built $VER"
