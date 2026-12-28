@@ -59,9 +59,9 @@ static BOOL sid(void) {
     NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
     if (!bid) return NO;
     if (!novella_pref(@"on")) return NO;
+    if (novella_pref(@"gl")) return YES;
     NSArray *a = [prf() arrayForKey:@"apps"];
-    if (a && a.count > 0) return [a containsObject:bid];
-    return YES;
+    return [a containsObject:bid];
 }
 
 static const uint8_t SIG[] = {
