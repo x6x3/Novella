@@ -27,7 +27,7 @@ Maintainer: x6x3
 Author: x6x3
 Section: Tweaks
 Depends: firmware (>= 14.0), mobilesubstrate
-Icon: https://raw.githubusercontent.com/x6x3/Novella/emt/icon-small.png
+Icon: https://x6x3.github.io/repo/icons/novella.png
 Depiction: https://x6x3.github.io/repo/novella.html
 SileoDepiction: https://x6x3.github.io/repo/novella.json
 CTL
