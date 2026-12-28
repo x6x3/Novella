@@ -1,6 +1,6 @@
 Package: com.x6x3.novella
 Name: Novella
-Version: 1.0.0b-fork.2
+Version: 1.0.0b-fork.3
 Architecture: iphoneos-arm
 Description: In-app overlay IAP tweak. By x6x3, forked from Paisseon
 Maintainer: x6x3

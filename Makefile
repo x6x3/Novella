@@ -3,6 +3,13 @@
 export SYSROOT = $(THEOS)/sdks/iPhoneOS16.0.sdk/
 export TARGET = iphone:clang:latest:12.2
 export ROOTLESS = 0
+export ROOTHIDE = 0
+
+# Roothide shares the rootless layout (/var/jb) but ships as iphoneos-arm64e
+
+ifeq ($(ROOTHIDE),1)
+export ROOTLESS = 1
+endif
 
 # Theos optimisations
 
@@ -30,5 +37,9 @@ internal-stage::
 
 before-package::
 	@$(PRINT_FORMAT_MAKING) "Patching control file architecture"
+ifeq ($(ROOTHIDE),1)
+	$(ECHO_NOTHING)sed -i '' 's/iphoneos-arm/iphoneos-arm64e/' "$(THEOS_STAGING_DIR)/DEBIAN/control"$(ECHO_END)
+else
 	$(ECHO_NOTHING)sed -i '' 's/iphoneos-arm/iphoneos-arm64/' "$(THEOS_STAGING_DIR)/DEBIAN/control"$(ECHO_END)
+endif
 endif
