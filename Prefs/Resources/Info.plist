@@ -3,22 +3,22 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>English</string>
 	<key>CFBundleExecutable</key>
 	<string>NovellaPrefs</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.x6x3.novella.prefs</string>
+	<string>com.x6x3.novella</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>NovellaPrefs</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.0</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>1.0.0</string>
+	<string>1.0</string>
 	<key>NSPrincipalClass</key>
-	<string>NovellaRootListController</string>
+	<string>NovellaPrefs.RootListController</string>
 </dict>
 </plist>

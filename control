@@ -1,0 +1,10 @@
+Package: com.x6x3.novella
+Name: Novella
+Version: 1.0.0b-fork.2
+Architecture: iphoneos-arm
+Description: Satella fork with extra IAP hooks, optimized by x6x3
+Maintainer: x6x3
+Author: x6x3
+Section: Tweaks (Piracy)
+Depends: mobilesubstrate, firmware (>= 12.2), preferenceloader, com.opa334.altlist
+Icon: https://raw.githubusercontent.com/x6x3/Novella/emt/icon.png

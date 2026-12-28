@@ -1,2 +1,13 @@
-build/*.o
-build/deb_*
+.DS_Store
+/.build
+/Packages
+/*.xcodeproj
+xcuserdata/
+
+.theos
+/packages
+.theos/
+packages/
+.DS_Store
+.jinx/
+.jinx-build/
