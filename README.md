@@ -9,9 +9,7 @@
 
 ---
 
-## About
-
-Novella is a fork of [Satella](https://github.com/Paisseon/Satella), rewritten in Objective-C with expanded SDK coverage, thread-safe architecture, and improved stealth.
+Novella is a fork of [Satella](https://github.com/Paisseon/Satella) with expanded SDK support and improved stability.
 
 ## Satella vs Novella
 

@@ -6,7 +6,7 @@
 #import <mach-o/dyld.h>
 #import <sys/sysctl.h>
 #import <mach/mach.h>
-#define NVL "1.0.0-fork.1"
+#define NVL "1.0.0b-fork.1"
 void nvl(NSString *f, ...) NS_FORMAT_FUNCTION(1, 2);
 NSString *nvg(void);
 BOOL nvp(NSString *k);
