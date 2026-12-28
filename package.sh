@@ -2,7 +2,7 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 OUT=build
-VER=1.0.0b-fork.4
+VER=1.0.0b-fork.5
 PKG=com.x6x3.novella
 for V in rootful rootless roothide; do
     case $V in
@@ -27,7 +27,9 @@ Maintainer: x6x3
 Author: x6x3
 Section: Tweaks
 Depends: firmware (>= 14.0), mobilesubstrate
-Icon: https://raw.githubusercontent.com/x6x3/Novella/emt/icon.png
+Icon: https://raw.githubusercontent.com/x6x3/Novella/emt/icon-small.png
+Depiction: https://x6x3.github.io/repo/novella.html
+SileoDepiction: https://x6x3.github.io/repo/novella.json
 CTL
     DEB="$OUT/Novella_${VER}_${V}.deb"
     dpkg-deb --root-owner-group -Zxz -b "$D" "$DEB" >/dev/null

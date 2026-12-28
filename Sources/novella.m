@@ -58,16 +58,37 @@ BOOL novella_pref(NSString *k) {
 
 void novella_setpref(NSString *k, BOOL v) { [prf() setBool:v forKey:k]; [prf() synchronize]; }
 
-static BOOL sid(void) {
-    NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
+static NSArray *wll(void) {
+    id v = [prf() objectForKey:@"whitelist"];
+    if (![v isKindOfClass:[NSArray class]]) v = gpl()[@"whitelist"];
+    return [v isKindOfClass:[NSArray class]] ? v : @[];
+}
+
+BOOL novella_wl_mode(void) {
+    id v = [prf() objectForKey:@"wm"];
+    if (!v) v = gpl()[@"wm"];
+    return v ? [v boolValue] : NO;
+}
+
+BOOL novella_wl_has(NSString *bid) {
     if (!bid) return NO;
+    if ([wll() containsObject:bid]) return YES;
     NSDictionary *g = gpl();
-    NSMutableSet *ap = [NSMutableSet setWithArray:[g[@"apps"] isKindOfClass:[NSArray class]] ? g[@"apps"] : @[]];
-    for (NSString *k in g) {
-        if ([k hasPrefix:@"app-"] && [g[k] boolValue]) [ap addObject:[k substringFromIndex:4]];
-    }
-    if (ap.count == 0) return YES;
-    return [ap containsObject:bid];
+    return [g[[@"app-" stringByAppendingString:bid]] boolValue];
+}
+
+void novella_wl_set(NSString *bid, BOOL on) {
+    if (!bid) return;
+    NSMutableArray *a = [wll() mutableCopy];
+    if (on) { if (![a containsObject:bid]) [a addObject:bid]; }
+    else [a removeObject:bid];
+    [prf() setObject:a forKey:@"whitelist"];
+    [prf() synchronize];
+}
+
+static BOOL sid(void) {
+    if (!novella_wl_mode()) return YES;
+    return novella_wl_has([[NSBundle mainBundle] bundleIdentifier]);
 }
 
 static const uint8_t SIG[] = {
@@ -221,23 +242,35 @@ NSData *rcv(NSString *pid) {
     [self.obs removeObject:ob];
     [self.lk unlock];
 }
+- (NSArray *)snap {
+    [self.lk lock];
+    NSArray *o = [self.obs copy];
+    [self.lk unlock];
+    return o;
+}
 - (void)paymentQueue:(SKPaymentQueue *)q updatedTransactions:(NSArray<SKPaymentTransaction *> *)ts {
     [self.lk lock];
     NSMutableArray *cur = [NSMutableArray new];
     for (id t in ts) {
         if (![self.pch containsObject:t]) { [cur addObject:t]; [self.pch addObject:t]; }
     }
-    NSArray *obs = [self.obs copy];
+    if (self.pch.count > 256) [self.pch removeObjectsInRange:NSMakeRange(0, self.pch.count - 128)];
     [self.lk unlock];
-    for (id ob in obs) {
+    if (cur.count == 0) return;
+    for (id ob in [self snap]) {
         if ([ob respondsToSelector:@selector(paymentQueue:updatedTransactions:)])
             [ob paymentQueue:q updatedTransactions:cur];
     }
 }
-- (BOOL)paymentQueue:(SKPaymentQueue *)q shouldAddStorePayment:(SKPayment *)p forProduct:(SKProduct *)pr { return YES; }
+- (BOOL)paymentQueue:(SKPaymentQueue *)q shouldAddStorePayment:(SKPayment *)p forProduct:(SKProduct *)pr {
+    for (id ob in [self snap]) {
+        if ([ob respondsToSelector:@selector(paymentQueue:shouldAddStorePayment:forProduct:)])
+            if ([ob paymentQueue:q shouldAddStorePayment:p forProduct:pr]) return YES;
+    }
+    return YES;
+}
 - (void)paymentQueueRestoreCompletedTransactionsFinished:(SKPaymentQueue *)q {
-    [self.lk lock]; NSArray *obs = [self.obs copy]; [self.lk unlock];
-    for (id ob in obs) {
+    for (id ob in [self snap]) {
         if ([ob respondsToSelector:@selector(paymentQueueRestoreCompletedTransactionsFinished:)])
             [ob paymentQueueRestoreCompletedTransactionsFinished:q];
     }
@@ -246,11 +279,27 @@ NSData *rcv(NSString *pid) {
     [self paymentQueueRestoreCompletedTransactionsFinished:q];
 }
 - (void)paymentQueue:(SKPaymentQueue *)q removedTransactions:(NSArray<SKPaymentTransaction *> *)ts {
-    [self.lk lock]; NSArray *obs = [self.obs copy]; [self.lk unlock];
-    for (id ob in obs) {
+    for (id ob in [self snap]) {
         if ([ob respondsToSelector:@selector(paymentQueue:removedTransactions:)])
             [ob paymentQueue:q removedTransactions:ts];
     }
+}
+- (void)paymentQueue:(SKPaymentQueue *)q updatedDownloads:(NSArray<SKDownload *> *)ds {
+    for (id ob in [self snap]) {
+        if ([ob respondsToSelector:@selector(paymentQueue:updatedDownloads:)])
+            [ob paymentQueue:q updatedDownloads:ds];
+    }
+}
+- (void)paymentQueueDidChangeStorefront:(SKPaymentQueue *)q {
+    for (id ob in [self snap]) {
+        if ([ob respondsToSelector:@selector(paymentQueueDidChangeStorefront:)])
+            [ob paymentQueueDidChangeStorefront:q];
+    }
+}
+- (BOOL)paymentQueue:(SKPaymentQueue *)q shouldContinueTransaction:(SKPaymentTransaction *)t inStorefront:(SKStorefront *)sf API_AVAILABLE(ios(13.0)) {
+    return YES;
+}
+- (void)paymentQueue:(SKPaymentQueue *)q didRevokeEntitlementsForProductIdentifiers:(NSArray<NSString *> *)ids API_AVAILABLE(ios(14.0)) {
 }
 @end
 
@@ -319,13 +368,20 @@ NSData *rcv(NSString *pid) {
 }
 @end
 
+static BOOL nvu(NSString *u) {
+    if (!u.length) return NO;
+    NSString *l = u.lowercaseString;
+    return [l containsString:@"verifyreceipt"] || [l containsString:@"sandbox.itunes.apple.com"] || [l containsString:@"buy.itunes.apple.com"] ||
+           [l containsString:@"/buy/"] || [l containsString:@"/subscription/"] || [l containsString:@"receipt"] ||
+           [l containsString:@"purchase"] || [l containsString:@"iap"];
+}
+
 @interface NovellaProtocol : NSURLProtocol
 @end
 @implementation NovellaProtocol
 + (BOOL)canInitWithRequest:(NSURLRequest *)rq {
     if ([NSURLProtocol propertyForKey:@"novella_handled" inRequest:rq]) return NO;
-    NSString *u = rq.URL.absoluteString;
-    return [u containsString:@"verifyReceipt"] || [u containsString:@"sandbox.itunes.apple.com"] || [u containsString:@"buy.itunes.apple.com"];
+    return nvu(rq.URL.absoluteString);
 }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)rq { return rq; }
 - (void)startLoading {
@@ -437,7 +493,7 @@ static void hur(void) {
     __block IMP ou = method_getImplementation(m);
     method_setImplementation(m, imp_implementationWithBlock(^id(id s, NSURLRequest *rq, void(^hd)(NSData*,NSURLResponse*,NSError*)) {
         NSString *url = rq.URL.absoluteString;
-        if ([url containsString:@"verifyReceipt"] || [url containsString:@"sandbox.itunes"] || [url containsString:@"buy.itunes"]) {
+        if (nvu(url)) {
             void(^nh)(NSData*,NSURLResponse*,NSError*) = ^(NSData *d, NSURLResponse *r, NSError *e) {
                 NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
                 NSData *rd = rcv(lp);
@@ -447,6 +503,22 @@ static void hur(void) {
         }
         return ((id(*)(id,SEL,id,id))ou)(s, ds, rq, hd);
     }));
+    SEL du = sel_registerName("dataTaskWithURL:completionHandler:");
+    Method m2 = class_getInstanceMethod(us, du);
+    if (m2) {
+        __block IMP o2 = method_getImplementation(m2);
+        method_setImplementation(m2, imp_implementationWithBlock(^id(id s, NSURL *u, void(^hd)(NSData*,NSURLResponse*,NSError*)) {
+            if (nvu(u.absoluteString) && hd) {
+                void(^nh)(NSData*,NSURLResponse*,NSError*) = ^(NSData *d, NSURLResponse *r, NSError *e) {
+                    NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
+                    NSData *rd = rcv(lp);
+                    hd(rd ?: d, r, nil);
+                };
+                return ((id(*)(id,SEL,id,id))o2)(s, du, u, nh);
+            }
+            return ((id(*)(id,SEL,id,id))o2)(s, du, u, hd);
+        }));
+    }
     novella_log(@"ur: ok");
 }
 
@@ -692,6 +764,26 @@ static void hpl(void) {
     novella_log(@"pl: ok");
 }
 
+static void hs2(void) {
+    NSArray *cn = @[@"_TtC8StoreKit7Product", @"_TtC8StoreKit11Transaction", @"_TtC8StoreKit9AppStore", @"_TtC8StoreKit19VerificationResult", @"StoreKit.Product", @"StoreKit.Transaction", @"StoreKit.AppStore"];
+    NSArray *sn = @[@"purchase", @"purchaseWithOptions:", @"purchase:options:", @"sync", @"finish", @"currentEntitlements", @"showManageSubscriptions:", @"beginRefundRequest"];
+    int n = 0;
+    for (NSString *c in cn) {
+        Class k = NSClassFromString(c);
+        if (!k) continue;
+        for (NSString *x in sn) {
+            SEL sl = sel_registerName(x.UTF8String);
+            Method m = class_getInstanceMethod(k, sl);
+            if (!m) continue;
+            const char *te = method_getTypeEncoding(m);
+            if (!te || te[0] != 'v') continue;
+            method_setImplementation(m, imp_implementationWithBlock(^(id s) { novella_log(@"s2: %@", x); }));
+            n++;
+        }
+    }
+    if (n) novella_log(@"s2: ok %d", n);
+}
+
 __attribute__((constructor))
 static void novella_init(void) {
     NSString *a0 = [[NSProcessInfo processInfo] arguments].firstObject;
@@ -699,8 +791,8 @@ static void novella_init(void) {
         ![a0 hasPrefix:@"/private/var/containers/Bundle/Application"]) return;
     NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
     if ([bid hasPrefix:@"com.apple."]) return;
-    if (!sid()) return;
     novella_overlay_init();
+    if (!sid()) { novella_log(@"wl: skip %@", bid); return; }
     if (!novella_pref(@"on")) return;
     novella_log(@"Novella v%s init %@", NOVELLA, bid);
     hcp();
@@ -720,5 +812,6 @@ static void novella_init(void) {
     hsw();
     hgf();
     hpl();
+    hs2();
     novella_log(@"Novella: done (%d hooks)", 17);
 }

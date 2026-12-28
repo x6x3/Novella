@@ -6,6 +6,7 @@
 + (instancetype)groupSpecifierWithName:(NSString *)n;
 + (instancetype)emptyGroupSpecifier;
 - (void)setProperty:(id)v forKey:(NSString *)k;
+- (id)propertyForKey:(NSString *)k;
 - (void)setButtonAction:(SEL)a;
 @end
 
@@ -13,7 +14,9 @@
     NSArray *_specifiers;
 }
 - (NSArray *)specifiers;
+- (void)reloadSpecifiers;
 @end
 
 @interface NovellaRootListController : PSListController
+@property (nonatomic) NSArray *apps;
 @end

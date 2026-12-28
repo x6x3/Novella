@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 OUT=build
 MIN=14.0
-VER=1.0.0b-fork.4
+VER=1.0.0b-fork.5
 CF=(-x objective-c -isysroot "$SDK" -miphoneos-version-min=$MIN -fobjc-arc -fobjc-exceptions -fvisibility=hidden -O2 -Wall -Wno-unused-function -Wno-deprecated-declarations -I Sources)
 mkdir -p "$OUT"
 rm -rf "$OUT"/*.o "$OUT"/*.dylib "$OUT/NovellaPrefs.bundle"
