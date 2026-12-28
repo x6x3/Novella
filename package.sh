@@ -2,7 +2,7 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 OUT=build
-NAME=Nvl
+NAME=Novella
 VER=1.0.0b-fork.1
 FIN=Novella_$VER
 PKG=com.x6x3.novella
@@ -16,19 +16,19 @@ for V in rootful rootless roothide; do
     rm -rf "$D"
     mkdir -p "$D/DEBIAN" "$D$PFX/MobileSubstrate/DynamicLibraries"
     cp "$OUT/$FIN.dylib" "$D$PFX/MobileSubstrate/DynamicLibraries/$NAME.dylib"
-    cp layout/Library/MobileSubstrate/DynamicLibraries/Nvl.plist "$D$PFX/MobileSubstrate/DynamicLibraries/"
+    cp Sources/Novella.plist "$D$PFX/MobileSubstrate/DynamicLibraries/$NAME.plist"
     cat > "$D/DEBIAN/control" <<EOF
 Package: $PKG
 Name: Novella
 Version: $VER
 Architecture: $ARCH
-Description: Free IAP tweak based on Satella by paisseon. StoreKit 1/2, NSURLProtocol, OpenIAP, Unity, RevenueCat, Qonversion, Adapty, Superwall, Glassfy, Purchasely, receipt gen, thread-safe proxies, per-app config, stealth.
+Description: Free IAP tweak forked from Satella. Hooks StoreKit, NSURLProtocol, OpenIAP, Unity, RevenueCat, Qonversion, Adapty, Superwall, Glassfy, Purchasely. Thread-safe proxies, receipt generation, per-app config, stealth.
 Maintainer: x6x3
 Author: x6x3
 Section: Tweaks
 Depends: firmware (>= 14.0)
 EOF
-    DEB="$OUT/${FIN}_${ARCH}.deb"
+    DEB="$OUT/${FIN}_${V}.deb"
     dpkg-deb --root-owner-group -Zxz -b "$D" "$DEB" 2>/dev/null || dpkg-deb --root-owner-group -b "$D" "$DEB"
     echo "--- $DEB"
     dpkg-deb -I "$DEB" | grep -E "Package|Architecture"

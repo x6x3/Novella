@@ -1,11 +1,11 @@
-#import "nvl.h"
+#import "novella.h"
 #import <StoreKit/StoreKit.h>
 
 #define RBS 512
 static NSMutableArray *rbf;
 static NSLock *rlk;
 
-void nvl(NSString *f, ...) {
+void novella_log(NSString *f, ...) {
     va_list a; va_start(a, f);
     NSString *s = [[NSString alloc] initWithFormat:f arguments:a];
     va_end(a);
@@ -15,10 +15,10 @@ void nvl(NSString *f, ...) {
     [rbf addObject:s];
     if (rbf.count > RBS) [rbf removeObjectAtIndex:0];
     [rlk unlock];
-    NSLog(@"[Nvl] %@", s);
+    NSLog(@"[Novella] %@", s);
 }
 
-NSString *nvg(void) {
+NSString *novella_getlog(void) {
     if (!rbf) return @"";
     [rlk lock];
     NSString *r = [rbf componentsJoinedByString:@"\n"];
@@ -29,26 +29,26 @@ NSString *nvg(void) {
 static NSUserDefaults *prf(void) {
     static NSUserDefaults *d;
     static dispatch_once_t o;
-    dispatch_once(&o, ^{ d = [[NSUserDefaults alloc] initWithSuiteName:@"com.nvl.prefs"]; });
+    dispatch_once(&o, ^{ d = [[NSUserDefaults alloc] initWithSuiteName:@"com.novella.prefs"]; });
     return d;
 }
 
-BOOL nvp(NSString *k) {
+BOOL novella_pref(NSString *k) {
     id v = [prf() objectForKey:k];
     if (!v) return YES;
     return [v boolValue];
 }
 
-void nvs(NSString *k, BOOL v) { [prf() setBool:v forKey:k]; [prf() synchronize]; }
+void novella_setpref(NSString *k, BOOL v) { [prf() setBool:v forKey:k]; [prf() synchronize]; }
 
-void nva(NSString *bid) {
+void novella_addapp(NSString *bid) {
     NSMutableArray *a = [[prf() arrayForKey:@"apps"] mutableCopy] ?: [NSMutableArray new];
     if (![a containsObject:bid]) [a addObject:bid];
     [prf() setObject:a forKey:@"apps"];
     [prf() synchronize];
 }
 
-void nvr(NSString *bid) {
+void novella_removeapp(NSString *bid) {
     NSMutableArray *a = [[prf() arrayForKey:@"apps"] mutableCopy] ?: [NSMutableArray new];
     [a removeObject:bid];
     [prf() setObject:a forKey:@"apps"];
@@ -58,7 +58,7 @@ void nvr(NSString *bid) {
 static BOOL sid(void) {
     NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
     if (!bid) return NO;
-    if (!nvp(@"on")) return NO;
+    if (!novella_pref(@"on")) return NO;
     NSArray *a = [prf() arrayForKey:@"apps"];
     if (a && a.count > 0) return [a containsObject:bid];
     return YES;
@@ -193,16 +193,16 @@ NSData *rcv(NSString *pid) {
     return [NSJSONSerialization dataWithJSONObject:rsp options:0 error:nil];
 }
 
-@interface NvO : NSObject <SKPaymentTransactionObserver>
+@interface NovellaObserver : NSObject <SKPaymentTransactionObserver>
 @property (nonatomic) NSMutableArray *obs;
 @property (nonatomic) NSMutableArray *pch;
 @property (nonatomic) NSLock *lk;
 @end
-@implementation NvO
+@implementation NovellaObserver
 + (instancetype)sh {
-    static NvO *i;
+    static NovellaObserver *i;
     static dispatch_once_t o;
-    dispatch_once(&o, ^{ i = [NvO new]; i.obs = [NSMutableArray new]; i.pch = [NSMutableArray new]; i.lk = [NSLock new]; });
+    dispatch_once(&o, ^{ i = [NovellaObserver new]; i.obs = [NSMutableArray new]; i.pch = [NSMutableArray new]; i.lk = [NSLock new]; });
     return i;
 }
 - (void)add:(id)ob {
@@ -248,16 +248,16 @@ NSData *rcv(NSString *pid) {
 }
 @end
 
-@interface NvD : NSObject <SKProductsRequestDelegate>
+@interface NovellaDelegate : NSObject <SKProductsRequestDelegate>
 @property (nonatomic) NSMutableArray *dls;
 @property (nonatomic) NSMutableArray *pds;
 @property (nonatomic) NSLock *lk;
 @end
-@implementation NvD
+@implementation NovellaDelegate
 + (instancetype)sh {
-    static NvD *i;
+    static NovellaDelegate *i;
     static dispatch_once_t o;
-    dispatch_once(&o, ^{ i = [NvD new]; i.dls = [NSMutableArray new]; i.pds = [NSMutableArray new]; i.lk = [NSLock new]; });
+    dispatch_once(&o, ^{ i = [NovellaDelegate new]; i.dls = [NSMutableArray new]; i.pds = [NSMutableArray new]; i.lk = [NSLock new]; });
     return i;
 }
 - (void)add:(id)dl {
@@ -313,17 +313,17 @@ NSData *rcv(NSString *pid) {
 }
 @end
 
-@interface NvP : NSURLProtocol
+@interface NovellaProtocol : NSURLProtocol
 @end
-@implementation NvP
+@implementation NovellaProtocol
 + (BOOL)canInitWithRequest:(NSURLRequest *)rq {
-    if ([NSURLProtocol propertyForKey:@"nvh" inRequest:rq]) return NO;
+    if ([NSURLProtocol propertyForKey:@"novella_handled" inRequest:rq]) return NO;
     NSString *u = rq.URL.absoluteString;
     return [u containsString:@"verifyReceipt"] || [u containsString:@"sandbox.itunes.apple.com"] || [u containsString:@"buy.itunes.apple.com"];
 }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)rq { return rq; }
 - (void)startLoading {
-    NSString *lp = [NvD sh].pds.count > 0 ? [[NvD sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
+    NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
     NSData *rd = rcv(lp);
     NSHTTPURLResponse *rsp = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": @"application/json"}];
     [self.client URLProtocol:self didReceiveResponse:rsp cacheStoragePolicy:NSURLCacheStorageNotAllowed];
@@ -339,7 +339,7 @@ static id hte(id s, SEL c) { return nil; }
 static id htd(id s, SEL c) { return [NSDate date]; }
 
 static void htk(void) {
-    if (!nvp(@"tx")) return;
+    if (!novella_pref(@"tx")) return;
     Class tx = [SKPaymentTransaction class];
     Method m;
     m = class_getInstanceMethod(tx, @selector(transactionState));
@@ -361,50 +361,50 @@ static void htk(void) {
             return [NSJSONSerialization dataWithJSONObject:rc options:0 error:nil] ?: [NSData data];
         }));
     }
-    nvl(@"tx: ok");
+    novella_log(@"tx: ok");
 }
 
 static IMP oao, oro;
-static void hao(id s, SEL c, id ob) { [[NvO sh] add:ob]; if (oao) ((void(*)(id,SEL,id))oao)(s, c, [NvO sh]); }
-static void hro(id s, SEL c, id ob) { [[NvO sh] rem:ob]; if (oro) ((void(*)(id,SEL,id))oro)(s, c, ob); }
+static void hao(id s, SEL c, id ob) { [[NovellaObserver sh] add:ob]; if (oao) ((void(*)(id,SEL,id))oao)(s, c, [NovellaObserver sh]); }
+static void hro(id s, SEL c, id ob) { [[NovellaObserver sh] rem:ob]; if (oro) ((void(*)(id,SEL,id))oro)(s, c, ob); }
 
 static void hob(void) {
-    if (!nvp(@"ob")) return;
+    if (!novella_pref(@"ob")) return;
     Class pq = [SKPaymentQueue class];
     Method m = class_getInstanceMethod(pq, @selector(addTransactionObserver:));
     if (m) { oao = method_getImplementation(m); method_setImplementation(m, (IMP)hao); }
     m = class_getInstanceMethod(pq, @selector(removeTransactionObserver:));
     if (m) { oro = method_getImplementation(m); method_setImplementation(m, (IMP)hro); }
-    nvl(@"ob: ok");
+    novella_log(@"ob: ok");
 }
 
 static IMP osd;
-static void hsd(id s, SEL c, id dl) { [[NvD sh] add:dl]; if (osd) ((void(*)(id,SEL,id))osd)(s, c, [NvD sh]); }
+static void hsd(id s, SEL c, id dl) { [[NovellaDelegate sh] add:dl]; if (osd) ((void(*)(id,SEL,id))osd)(s, c, [NovellaDelegate sh]); }
 
 static void hdl(void) {
-    if (!nvp(@"dl")) return;
+    if (!novella_pref(@"dl")) return;
     Class pr = [SKProductsRequest class];
     Method m = class_getInstanceMethod(pr, @selector(setDelegate:));
     if (m) { osd = method_getImplementation(m); method_setImplementation(m, (IMP)hsd); }
-    nvl(@"dl: ok");
+    novella_log(@"dl: ok");
 }
 
 static void hpr(void) {
-    if (!nvp(@"pz")) return;
+    if (!novella_pref(@"pz")) return;
     Class pd = [SKProduct class];
     Method m = class_getInstanceMethod(pd, @selector(price));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^NSDecimalNumber *(id s) { return [NSDecimalNumber zero]; }));
-    nvl(@"pz: ok");
+    novella_log(@"pz: ok");
 }
 
 static void hcp(void) {
     Method m = class_getClassMethod([SKPaymentQueue class], @selector(canMakePayments));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^BOOL(id s) { return YES; }));
-    nvl(@"cp: ok");
+    novella_log(@"cp: ok");
 }
 
 static void hrc(void) {
-    if (!nvp(@"rc")) return;
+    if (!novella_pref(@"rc")) return;
     Class nb = [NSBundle class];
     SEL ar = @selector(appStoreReceiptURL);
     Method m = class_getInstanceMethod(nb, ar);
@@ -412,18 +412,18 @@ static void hrc(void) {
     __block IMP oa = method_getImplementation(m);
     method_setImplementation(m, imp_implementationWithBlock(^NSURL *(id s) {
         NSURL *ou = oa ? ((NSURL*(*)(id,SEL))oa)(s, ar) : nil;
-        if (!ou) ou = [[[NSBundle mainBundle] bundleURL] URLByAppendingPathComponent:@"_NvlReceipt"];
+        if (!ou) ou = [[[NSBundle mainBundle] bundleURL] URLByAppendingPathComponent:@"_NovellaReceipt"];
         NSDictionary *rct = rcn([[NSBundle mainBundle] bundleIdentifier] ?: @"com.app");
         NSData *d = [NSJSONSerialization dataWithJSONObject:rct options:0 error:nil];
         if (d) [d writeToURL:ou atomically:YES];
         return ou;
     }));
-    nvl(@"rc: ok");
+    novella_log(@"rc: ok");
 }
 
 static void hur(void) {
-    if (!nvp(@"ur")) return;
-    [NSURLProtocol registerClass:[NvP class]];
+    if (!novella_pref(@"ur")) return;
+    [NSURLProtocol registerClass:[NovellaProtocol class]];
     Class us = [NSURLSession class];
     SEL ds = sel_registerName("dataTaskWithRequest:completionHandler:");
     Method m = class_getInstanceMethod(us, ds);
@@ -433,7 +433,7 @@ static void hur(void) {
         NSString *url = rq.URL.absoluteString;
         if ([url containsString:@"verifyReceipt"] || [url containsString:@"sandbox.itunes"] || [url containsString:@"buy.itunes"]) {
             void(^nh)(NSData*,NSURLResponse*,NSError*) = ^(NSData *d, NSURLResponse *r, NSError *e) {
-                NSString *lp = [NvD sh].pds.count > 0 ? [[NvD sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
+                NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
                 NSData *rd = rcv(lp);
                 hd(rd ?: d, r, nil);
             };
@@ -441,7 +441,7 @@ static void hur(void) {
         }
         return ((id(*)(id,SEL,id,id))ou)(s, ds, rq, hd);
     }));
-    nvl(@"ur: ok");
+    novella_log(@"ur: ok");
 }
 
 static uint32_t (*oic)(void);
@@ -453,19 +453,19 @@ static int (*osc)(int *, u_int, void *, size_t *);
 static uint32_t nic(void) { uint32_t c = oic ? oic() : 0; return c > 0 ? c - 1 : c; }
 static const char *ngn(uint32_t i) {
     const char *n = ogn ? ogn(i) : NULL;
-    if (n && (strstr(n, "Nvl.dylib") || strstr(n, "nvl.dylib") || strstr(n, "Satella") || strstr(n, "satella")))
+    if (n && (strstr(n, "Novella.dylib") || strstr(n, "novella.dylib") || strstr(n, "Satella") || strstr(n, "satella")))
         return "/usr/lib/libSystem.B.dylib";
     return n;
 }
 static const struct mach_header *ngh(uint32_t i) {
     const char *n = ogn ? ogn(i) : NULL;
-    if (n && (strstr(n, "Nvl.dylib") || strstr(n, "nvl.dylib") || strstr(n, "Satella") || strstr(n, "satella")))
+    if (n && (strstr(n, "Novella.dylib") || strstr(n, "novella.dylib") || strstr(n, "Satella") || strstr(n, "satella")))
         return NULL;
     return ogh ? ogh(i) : NULL;
 }
 static int nda(const void *a, Dl_info *i) {
     int r = oda ? oda(a, i) : 0;
-    if (r && i && i->dli_fname && (strstr(i->dli_fname, "Nvl.dylib") || strstr(i->dli_fname, "Satella"))) {
+    if (r && i && i->dli_fname && (strstr(i->dli_fname, "Novella.dylib") || strstr(i->dli_fname, "Satella"))) {
         i->dli_fname = "/usr/lib/libSystem.B.dylib";
         i->dli_sname = NULL;
         i->dli_saddr = NULL;
@@ -482,7 +482,7 @@ static int nsc(int *nm, u_int nl, void *op, size_t *ol) {
 }
 
 static void hdy(void) {
-    if (!nvp(@"st")) return;
+    if (!novella_pref(@"st")) return;
     void *h = dlsym(RTLD_DEFAULT, "MSHookFunction");
     if (h) {
         void (*mhf)(void *, void *, void **) = h;
@@ -496,7 +496,7 @@ static void hdy(void) {
         ogn = _dyld_get_image_name;
         ogh = _dyld_get_image_header;
     }
-    nvl(@"dy: ok");
+    novella_log(@"dy: ok");
 }
 
 static void hoi(void) {
@@ -506,14 +506,14 @@ static void hoi(void) {
     Method m;
 #define HOI(S, B) do { m = class_getInstanceMethod(oi, sel_registerName(S)); if (m) method_setImplementation(m, imp_implementationWithBlock(B)); } while(0)
     HOI("requestPurchaseWithSku:quantity:type:completion:", ^(id x, NSString *sk, NSNumber *qt, NSString *tp, void (^cb)(id,id,id)) {
-        nvl(@"oi: buy %@", sk);
+        novella_log(@"oi: buy %@", sk);
         if (cb) cb(@{@"transactionId": [[NSUUID UUID] UUIDString], @"productId": sk ?: @"", @"transactionReceipt": @"", @"purchaseToken": [[NSUUID UUID] UUIDString], @"transactionDate": @([[NSDate date] timeIntervalSince1970] * 1000)}, nil, nil);
     });
     HOI("requestPurchaseWithPayload:completion:", ^(id x, id pl, void (^cb)(id,id,id)) {
         if (cb) cb(@{@"transactionId": [[NSUUID UUID] UUIDString], @"productId": @"payload", @"purchaseToken": [[NSUUID UUID] UUIDString]}, nil, nil);
     });
     HOI("requestSubscriptionWithSku:offer:completion:", ^(id x, NSString *sk, id of, void (^cb)(id,id,id)) {
-        nvl(@"oi: sub %@", sk);
+        novella_log(@"oi: sub %@", sk);
         if (cb) cb(@{@"transactionId": [[NSUUID UUID] UUIDString], @"productId": sk ?: @"", @"purchaseToken": [[NSUUID UUID] UUIDString]}, nil, nil);
     });
     HOI("verifyPurchaseWithSku:completion:", ^(id x, NSString *sk, void (^cb)(id,id,id)) { if (cb) cb(@YES, nil, nil); });
@@ -530,7 +530,7 @@ static void hoi(void) {
     });
     HOI("finishTransactionWithPurchaseId:productId:isConsumable:completion:", ^(id x, NSString *pi, NSString *pd, NSNumber *ic, void (^cb)(id,id,id)) { if (cb) cb(@YES, nil, nil); });
 #undef HOI
-    nvl(@"oi: ok");
+    novella_log(@"oi: ok");
 }
 
 static void hun(void) {
@@ -551,12 +551,12 @@ static void hun(void) {
         if (m) {
             __block IMP of = method_getImplementation(m);
             method_setImplementation(m, imp_implementationWithBlock(^(id s, id t) {
-                nvl(@"un: fin %@", cn);
+                novella_log(@"un: fin %@", cn);
                 if (of) ((void(*)(id,SEL,id))of)(s, sel_registerName("finishTransaction:"), t);
             }));
         }
     }
-    if (pd || sb) nvl(@"un: ok");
+    if (pd || sb) novella_log(@"un: ok");
 }
 
 static void haf(void) {
@@ -574,7 +574,7 @@ static void haf(void) {
             if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s) {}));
         }
     }
-    nvl(@"af: ok");
+    novella_log(@"af: ok");
 }
 
 #define HSK(C, S, B) do { Class _c = NSClassFromString(@#C); if (!_c) break; Method _m = class_getInstanceMethod(_c, sel_registerName(S)); if (!_m) _m = class_getClassMethod(_c, sel_registerName(S)); if (_m) method_setImplementation(_m, imp_implementationWithBlock(B)); } while(0)
@@ -586,7 +586,7 @@ static void hrv(void) {
     for (NSString *sn in @[@"purchaseProduct:withCompletion:", @"purchasePackage:withCompletion:", @"purchase:completion:", @"purchaseProduct:withDiscount:completion:"]) {
         Method m = class_getInstanceMethod(rc, sel_registerName(sn.UTF8String));
         if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, id p, ...) {
-            nvl(@"rv: buy");
+            novella_log(@"rv: buy");
         }));
     }
     for (NSString *sn in @[@"restorePurchasesWithCompletion:", @"restoreTransactionsWithCompletion:", @"syncPurchasesWithCompletion:"]) {
@@ -600,7 +600,7 @@ static void hrv(void) {
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, void(^cb)(id, id)) {
         if (cb) cb(@{@"allPurchasedProductIdentifiers": [NSSet set], @"activeSubscriptions": [NSSet set], @"entitlements": @{@"all": @{}}}, nil);
     }));
-    nvl(@"rv: ok");
+    novella_log(@"rv: ok");
 }
 
 static void hqn(void) {
@@ -610,7 +610,7 @@ static void hqn(void) {
     for (NSString *sn in @[@"purchaseProduct:completion:", @"purchase:completion:"]) {
         Method m = class_getInstanceMethod(qn, sel_registerName(sn.UTF8String));
         if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, id p, void(^cb)(id, id, id)) {
-            nvl(@"qn: buy");
+            novella_log(@"qn: buy");
             if (cb) cb(@{}, nil, nil);
         }));
     }
@@ -620,7 +620,7 @@ static void hqn(void) {
             if (cb) cb(@{}, nil);
         }));
     }
-    nvl(@"qn: ok");
+    novella_log(@"qn: ok");
 }
 
 static void had(void) {
@@ -628,7 +628,7 @@ static void had(void) {
     if (!ad) return;
     for (NSString *sn in @[@"makePurchaseWithProduct:completion:", @"makePurchase:completion:", @"makePurchaseWithProduct:offerDiscount:completion:"]) {
         Method m = class_getClassMethod(ad, sel_registerName(sn.UTF8String));
-        if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, ...) { nvl(@"ad: buy"); }));
+        if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, ...) { novella_log(@"ad: buy"); }));
     }
     Method m = class_getClassMethod(ad, sel_registerName("restorePurchasesWithCompletion:"));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, void(^cb)(id, id)) { if (cb) cb(@{}, nil); }));
@@ -637,7 +637,7 @@ static void had(void) {
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, void(^cb)(id, id)) {
         if (cb) cb(@{@"accessLevels": @{}, @"subscriptions": @{}, @"nonSubscriptions": @{}}, nil);
     }));
-    nvl(@"ad: ok");
+    novella_log(@"ad: ok");
 }
 
 static void hsw(void) {
@@ -649,7 +649,7 @@ static void hsw(void) {
         Method mm = class_getInstanceMethod(sw, sel_registerName(sn.UTF8String));
         if (mm) method_setImplementation(mm, imp_implementationWithBlock(^(id s, ...) {}));
     }
-    nvl(@"sw: ok");
+    novella_log(@"sw: ok");
 }
 
 static void hgf(void) {
@@ -657,7 +657,7 @@ static void hgf(void) {
     if (!gf) return;
     Method m = class_getClassMethod(gf, sel_registerName("purchaseSku:completion:"));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, id sk, void(^cb)(id, id)) {
-        nvl(@"gf: buy");
+        novella_log(@"gf: buy");
         if (cb) cb(@{@"permissions": @{@"all": @{@"isValid": @YES}}}, nil);
     }));
     m = class_getClassMethod(gf, sel_registerName("restorePurchasesWithCompletion:"));
@@ -668,7 +668,7 @@ static void hgf(void) {
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, void(^cb)(id, id)) {
         if (cb) cb(@{@"all": @{@"isValid": @YES}}, nil);
     }));
-    nvl(@"gf: ok");
+    novella_log(@"gf: ok");
 }
 
 static void hpl(void) {
@@ -676,25 +676,25 @@ static void hpl(void) {
     if (!pl) return;
     Method m = class_getClassMethod(pl, sel_registerName("purchaseWithPlanVendorId:success:failure:"));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, NSString *pid, void(^ok)(void), void(^fl)(NSError*)) {
-        nvl(@"pl: buy %@", pid);
+        novella_log(@"pl: buy %@", pid);
         if (ok) ok();
     }));
     m = class_getClassMethod(pl, sel_registerName("restoreAllProductsWithSuccess:failure:"));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^(id s, void(^ok)(void), void(^fl)(NSError*)) { if (ok) ok(); }));
     m = class_getClassMethod(pl, sel_registerName("isDeeplinkHandled:"));
     if (m) method_setImplementation(m, imp_implementationWithBlock(^BOOL(id s, NSURL *u) { return YES; }));
-    nvl(@"pl: ok");
+    novella_log(@"pl: ok");
 }
 
 __attribute__((constructor))
-static void nvi(void) {
+static void novella_init(void) {
     NSString *a0 = [[NSProcessInfo processInfo] arguments].firstObject;
     if (![a0 hasPrefix:@"/var/containers/Bundle/Application"] &&
         ![a0 hasPrefix:@"/private/var/containers/Bundle/Application"]) return;
     NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
     if ([bid hasPrefix:@"com.apple."]) return;
     if (!sid()) return;
-    nvl(@"Nvl v%s init %@", NVL, bid);
+    novella_log(@"Novella v%s init %@", NOVELLA, bid);
     hcp();
     htk();
     hob();
@@ -712,5 +712,5 @@ static void nvi(void) {
     hsw();
     hgf();
     hpl();
-    nvl(@"Nvl: done (%d hooks)", 17);
+    novella_log(@"Novella: done (%d hooks)", 17);
 }
