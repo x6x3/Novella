@@ -1,11 +1,25 @@
 import Foundation
 import Jinx
+import UIKit
 
 struct Tweak {
     static func ctor() {
         guard CommandLine.arguments[0].hasPrefix("/var/containers/Bundle/Application"),
-              Preferences.shouldInject()
+              Preferences.isSelected()
         else {
+            return
+        }
+        
+        novellaLog("Novella loaded")
+        
+        // Overlay first, so the user can always re-enable things
+        
+        if #available(iOS 15, *) {
+            if Preferences.isGesture { WindowHook().hook() }
+            if !Preferences.isHidden { NovellaController.autoShow() }
+        }
+        
+        guard Preferences.isEnabled else {
             return
         }
         

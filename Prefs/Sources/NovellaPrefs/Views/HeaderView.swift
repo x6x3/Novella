@@ -14,7 +14,7 @@ final class HeaderView: UITableViewCell {
         tweakLabel.textColor = .white
         tweakLabel.sizeToFit()
         
-        devLabel.text = "by Paisseon"
+        devLabel.text = "by x6x3"
         devLabel.font = UIFont.systemFont(ofSize: 24, weight: .light)
         devLabel.textColor = .lightText
         devLabel.sizeToFit()
