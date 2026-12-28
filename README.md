@@ -17,23 +17,19 @@ Novella is a fork of [Satella](https://github.com/Paisseon/Satella) with expande
 |---|---|---|
 | Language | Swift | Objective-C |
 | Thread Safety | — | NSLock on all proxies |
+| Proxies | Basic observer/delegate | Thread-safe, dedup, error forwarding |
 | Receipt Intercept | NSURLSession hook | NSURLProtocol + NSURLSession |
-| Per-App Config | Preferences plist | NSUserDefaults suite with toggles |
-| Observer Proxy | Basic | Thread-safe, add/remove/dedup |
-| Delegate Proxy | Basic | Thread-safe, error/finish forwarding |
-| Supported SDKs | StoreKit 1 | StoreKit 1/2, OpenIAP, Unity, RevenueCat, Qonversion, Adapty, Superwall, Glassfy, Purchasely |
-| Analytics Bypass | — | AppsFlyer |
+| SDKs | StoreKit 1 | SK1/2, OpenIAP, Unity, RevenueCat, Adapty, Superwall + more |
 | Stealth | dyld | dyld + dladdr + sysctl |
-| Logging | NSLog | Ring buffer (512 entries) |
 | Architectures | arm64 | arm64 + arm64e |
 | Jailbreak | Rootless | Rootful, Rootless, Roothide |
 
 ## Install
 
 ### Jailbroken
-- **Rootful** (unc0ver, checkra1n): `Nvl_rootful.deb`
-- **Rootless** (Dopamine, palera1n): `Nvl_rootless.deb`
-- **Roothide**: `Nvl_roothide.deb`
+- **Rootful** (unc0ver, checkra1n): `Novella_1.0.0b-fork.1_iphoneos-arm.deb`
+- **Rootless** (Dopamine, palera1n): `Novella_1.0.0b-fork.1_iphoneos-arm64.deb`
+- **Roothide**: `Novella_1.0.0b-fork.1_iphoneos-arm64e.deb`
 
 ### Build
 ```bash
