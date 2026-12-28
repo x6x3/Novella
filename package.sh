@@ -2,7 +2,7 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 OUT=build
-VER=1.0.0b-fork.6
+VER=1.0.0b-fork.7
 PKG=com.x6x3.novella
 for V in rootful rootless roothide; do
     case $V in

@@ -6,7 +6,7 @@
 #import <mach-o/dyld.h>
 #import <sys/sysctl.h>
 #import <mach/mach.h>
-#define NOVELLA "1.0.0b-fork.6"
+#define NOVELLA "1.0.0b-fork.7"
 void novella_log(NSString *f, ...) NS_FORMAT_FUNCTION(1, 2);
 NSString *novella_getlog(void);
 BOOL novella_pref(NSString *k);

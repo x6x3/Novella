@@ -368,9 +368,18 @@ NSData *rcv(NSString *pid) {
 }
 @end
 
+static BOOL pgf;
+
+static BOOL nbl(NSString *u) {
+    if (!pgf || !u.length) return NO;
+    NSString *l = u.lowercaseString;
+    return [l containsString:@"appsflyer"] || [l containsString:@"skadsdkless"] || [l containsString:@"cdp.cloud.unity3d.com"] || [l containsString:@"thind.cloud.unity3d.com"] || [l containsString:@"unityanalytics"] || [l containsString:@"perf-events.cloud.unity3d.com"];
+}
+
 static BOOL nvu(NSString *u) {
     if (!u.length) return NO;
     NSString *l = u.lowercaseString;
+    if (pgf && ([l containsString:@"validate"] || [l containsString:@"verify"])) return YES;
     return [l containsString:@"verifyreceipt"] || [l containsString:@"sandbox.itunes.apple.com"] || [l containsString:@"buy.itunes.apple.com"] ||
            [l containsString:@"/buy/"] || [l containsString:@"/subscription/"] || [l containsString:@"receipt"] ||
            [l containsString:@"purchase"] || [l containsString:@"iap"];
@@ -381,10 +390,17 @@ static BOOL nvu(NSString *u) {
 @implementation NovellaProtocol
 + (BOOL)canInitWithRequest:(NSURLRequest *)rq {
     if ([NSURLProtocol propertyForKey:@"novella_handled" inRequest:rq]) return NO;
-    return nvu(rq.URL.absoluteString);
+    return nvu(rq.URL.absoluteString) || nbl(rq.URL.absoluteString);
 }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)rq { return rq; }
 - (void)startLoading {
+    if (nbl(self.request.URL.absoluteString)) {
+        NSHTTPURLResponse *br = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": @"application/json"}];
+        [self.client URLProtocol:self didReceiveResponse:br cacheStoragePolicy:NSURLCacheStorageNotAllowed];
+        [self.client URLProtocol:self didLoadData:[@"{}" dataUsingEncoding:NSUTF8StringEncoding]];
+        [self.client URLProtocolDidFinishLoading:self];
+        return;
+    }
     NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
     NSData *rd = rcv(lp);
     NSHTTPURLResponse *rsp = [[NSHTTPURLResponse alloc] initWithURL:self.request.URL statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:@{@"Content-Type": @"application/json"}];
@@ -493,7 +509,8 @@ static void hur(void) {
     __block IMP ou = method_getImplementation(m);
     method_setImplementation(m, imp_implementationWithBlock(^id(id s, NSURLRequest *rq, void(^hd)(NSData*,NSURLResponse*,NSError*)) {
         NSString *url = rq.URL.absoluteString;
-        if (nvu(url)) {
+        if (nbl(url)) rq = [NSURLRequest requestWithURL:[NSURL URLWithString:@"http://127.0.0.1:9/"]];
+        else if (nvu(url)) {
             void(^nh)(NSData*,NSURLResponse*,NSError*) = ^(NSData *d, NSURLResponse *r, NSError *e) {
                 NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
                 NSData *rd = rcv(lp);
@@ -508,7 +525,8 @@ static void hur(void) {
     if (m2) {
         __block IMP o2 = method_getImplementation(m2);
         method_setImplementation(m2, imp_implementationWithBlock(^id(id s, NSURL *u, void(^hd)(NSData*,NSURLResponse*,NSError*)) {
-            if (nvu(u.absoluteString) && hd) {
+            if (nbl(u.absoluteString)) u = [NSURL URLWithString:@"http://127.0.0.1:9/"];
+            else if (nvu(u.absoluteString) && hd) {
                 void(^nh)(NSData*,NSURLResponse*,NSError*) = ^(NSData *d, NSURLResponse *r, NSError *e) {
                     NSString *lp = [NovellaDelegate sh].pds.count > 0 ? [[NovellaDelegate sh].pds[0] valueForKey:@"productIdentifier"] : @"com.app.product";
                     NSData *rd = rcv(lp);
@@ -784,6 +802,109 @@ static void hs2(void) {
     if (n) novella_log(@"s2: ok %d", n);
 }
 
+
+static void *(*igd)(void);
+static void **(*iga)(void *, size_t *);
+static void *(*igi)(void *);
+static size_t (*icn)(void *);
+static void *(*ikc)(void *, size_t);
+static const char *(*icm)(void *);
+static void *(*icq)(void *, void **);
+static const char *(*imn)(void *);
+static uint32_t (*ipn)(void *);
+static void *(*irt)(void *);
+static const char *(*itn)(void *);
+static void *(*iss)(const char *);
+static void (*pmh)(void *, void *, void **);
+static const char *const OBF = "丞不三业下丟丑丞丛";
+
+#define PT(N) static void *pt##N; static unsigned char pb##N(void *s, void *m) { return 1; }
+#define PS(N) static void *(*ps##N)(void *, void *); static void *pq##N(void *s, void *m) { void *r = ps##N ? ps##N(s, m) : NULL; return r ?: (iss ? iss("novella-tx") : NULL); }
+#define PP(N) static int (*pp##N)(void *, void *, void *); static int pr##N(void *s, void *a, void *m) { return 0; }
+PT(0) PT(1) PT(2) PT(3) PT(4) PT(5) PT(6) PT(7)
+PS(0) PS(1) PS(2) PS(3) PS(4) PS(5)
+PP(0) PP(1) PP(2) PP(3)
+static void *pbf[8] = {pb0, pb1, pb2, pb3, pb4, pb5, pb6, pb7};
+static void *psf[6] = {pq0, pq1, pq2, pq3, pq4, pq5};
+static void *psq[6] = {&ps0, &ps1, &ps2, &ps3, &ps4, &ps5};
+static void *prx[4] = {pr0, pr1, pr2, pr3};
+static void *prq[4] = {&pp0, &pp1, &pp2, &pp3};
+static void *ptq[8] = {&pt0, &pt1, &pt2, &pt3, &pt4, &pt5, &pt6, &pt7};
+
+static BOOL pgk(void) {
+    if (!pmh) return NO;
+    void *d = igd ? igd() : NULL;
+    if (!d) return NO;
+    size_t na = 0;
+    void **as = iga(d, &na);
+    if (!as || !na) return NO;
+    int nb = 0, ns = 0, np = 0;
+    for (size_t i = 0; i < na; i++) {
+        void *im = igi(as[i]);
+        size_t nc = im ? icn(im) : 0;
+        for (size_t j = 0; j < nc; j++) {
+            void *c = ikc(im, j);
+            const char *cn = c ? icm(c) : NULL;
+            if (!cn) continue;
+            BOOL tx = !strcmp(cn, OBF);
+            void *m = NULL;
+            for (void *q = NULL; (m = icq(c, &q)); ) {
+                const char *mn = imn(m);
+                const char *rt = itn(irt(m));
+                void *fp = *(void **)m;
+                if (!mn || !rt || !fp) continue;
+                if (!strcmp(mn, "ProcessPurchase") && ipn(m) == 1 && np < 4) {
+                    pmh(fp, prx[np], prq[np]);
+                    np++;
+                } else if (tx && ipn(m) == 0 && !strncmp(mn, "get_", 4)) {
+                    if (!strcmp(rt, "System.Boolean") && nb < 8) { pmh(fp, pbf[nb], ptq[nb]); nb++; }
+                    else if (!strcmp(rt, "System.String") && ns < 6) { pmh(fp, psf[ns], psq[ns]); ns++; }
+                }
+            }
+        }
+    }
+    novella_log(@"pg: txb=%d txs=%d pp=%d", nb, ns, np);
+    return YES;
+}
+
+static void pgr(int n) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        if (pgk()) return;
+        if (n > 0) pgr(n - 1);
+    });
+}
+
+static void hpg_resolve(void) {
+    igd = dlsym(RTLD_DEFAULT, "il2cpp_domain_get");
+    if (!igd) return;
+    iga = dlsym(RTLD_DEFAULT, "il2cpp_domain_get_assemblies");
+    igi = dlsym(RTLD_DEFAULT, "il2cpp_assembly_get_image");
+    icn = dlsym(RTLD_DEFAULT, "il2cpp_image_get_class_count");
+    ikc = dlsym(RTLD_DEFAULT, "il2cpp_image_get_class");
+    icm = dlsym(RTLD_DEFAULT, "il2cpp_class_get_name");
+    icq = dlsym(RTLD_DEFAULT, "il2cpp_class_get_methods");
+    imn = dlsym(RTLD_DEFAULT, "il2cpp_method_get_name");
+    ipn = dlsym(RTLD_DEFAULT, "il2cpp_method_get_param_count");
+    irt = dlsym(RTLD_DEFAULT, "il2cpp_method_get_return_type");
+    itn = dlsym(RTLD_DEFAULT, "il2cpp_type_get_name");
+    iss = dlsym(RTLD_DEFAULT, "il2cpp_string_new");
+    pmh = dlsym(RTLD_DEFAULT, "MSHookFunction");
+    if (!pmh) pmh = dlsym(RTLD_DEFAULT, "DobbyHook");
+    if (iga && igi && icn && ikc && icm && icq && imn && ipn && irt && itn && pmh) pgr(40);
+    else novella_log(@"pg: no il2cpp api");
+}
+
+static void hpg(void) {
+    NSString *b = [[NSBundle mainBundle] bundleIdentifier];
+    void *h = dlsym(RTLD_DEFAULT, "il2cpp_domain_get");
+    if (!h && ![b isEqualToString:@"com.pixelgun3d.ios"]) return;
+    pgf = YES;
+    novella_log(@"pg: detect il2cpp=%d", h != NULL);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        hpg_resolve();
+    });
+}
+
 __attribute__((constructor))
 static void novella_init(void) {
     NSString *a0 = [[NSProcessInfo processInfo] arguments].firstObject;
@@ -813,5 +934,6 @@ static void novella_init(void) {
     hgf();
     hpl();
     hs2();
-    novella_log(@"Novella: done (%d hooks)", 17);
+    hpg();
+    novella_log(@"Novella: done (%d hooks)", 18);
 }
