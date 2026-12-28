@@ -10,7 +10,7 @@ for V in rootful rootless roothide; do
     case $V in
         rootful)  ARCH=iphoneos-arm;    PFX=/Library ;;
         rootless) ARCH=iphoneos-arm64;   PFX=/var/jb/Library ;;
-        roothide)  ARCH=iphoneos-arm64e;  PFX=/Library ;;
+        roothide) ARCH=iphoneos-arm64e; PFX=/var/jb/Library ;;
     esac
     D="$OUT/deb_$V"
     rm -rf "$D"
@@ -28,7 +28,7 @@ Description: Free IAP tweak forked from Satella. Hooks StoreKit, NSURLProtocol, 
 Maintainer: x6x3
 Author: x6x3
 Section: Tweaks
-Depends: firmware (>= 14.0), preferenceloader
+Depends: mobilesubstrate, firmware (>= 14.0), preferenceloader
 Icon: https://x6x3.github.io/repo/icons/novella.png
 Depiction: https://x6x3.github.io/repo/novella.html
 SileoDepiction: https://x6x3.github.io/repo/novella.json
@@ -37,7 +37,7 @@ EOF
     dpkg-deb --root-owner-group -Zxz -b "$D" "$DEB" 2>/dev/null || dpkg-deb --root-owner-group -b "$D" "$DEB"
     echo "--- $DEB"
     dpkg-deb -I "$DEB" | grep -E "Package|Architecture"
-    dpkg-deb -c "$DEB" | grep -E "dylib|Prefs|Preferences"
+    dpkg-deb -c "$DEB" | grep -E "dylib|Novella\.plist|NovellaPrefs.bundle/$"
     rm -rf "$D"
 done
 echo "[+] done"
