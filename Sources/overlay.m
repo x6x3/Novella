@@ -162,13 +162,19 @@ static CAGradientLayer *_nv_grad(CGRect f) {
     CGFloat cw = MIN(320, W - 40);
     CGFloat y = 20;
 
+    UIScrollView *sv = [UIScrollView new];
+    sv.showsVerticalScrollIndicator = YES;
+    sv.showsHorizontalScrollIndicator = NO;
+    sv.bounces = YES;
+    [_card addSubview:sv];
+
     UILabel *tt = [UILabel new];
     tt.text = @"Novella";
     tt.textColor = [UIColor whiteColor];
     tt.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     tt.textAlignment = NSTextAlignmentCenter;
     tt.frame = CGRectMake(0, y, cw, 26);
-    [_card addSubview:tt];
+    [sv addSubview:tt];
     y += 26;
 
     UILabel *ver = [UILabel new];
@@ -177,13 +183,13 @@ static CAGradientLayer *_nv_grad(CGRect f) {
     ver.font = [UIFont systemFontOfSize:12];
     ver.textAlignment = NSTextAlignmentCenter;
     ver.frame = CGRectMake(0, y, cw, 16);
-    [_card addSubview:ver];
+    [sv addSubview:ver];
     y += 24;
 
     UIView *sep1 = [UIView new];
     sep1.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
     sep1.frame = CGRectMake(16, y, cw - 32, 1);
-    [_card addSubview:sep1];
+    [sv addSubview:sep1];
     y += 13;
 
     NSMutableArray *rws = [_nv_rows() mutableCopy];
@@ -208,7 +214,7 @@ static CAGradientLayer *_nv_grad(CGRect f) {
         sw.frame = CGRectMake(cw - 32 - sww, (44 - sw.bounds.size.height) / 2, sww, sw.bounds.size.height);
         [row addSubview:sw];
 
-        [_card addSubview:row];
+        [sv addSubview:row];
         y += 48;
     }
     y += 4;
@@ -223,27 +229,27 @@ static CAGradientLayer *_nv_grad(CGRect f) {
     CAGradientLayer *gl = _nv_grad(CGRectMake(0, 0, cw - 32, 46));
     [ap.layer insertSublayer:gl atIndex:0];
     [ap addTarget:self action:@selector(app) forControlEvents:UIControlEventTouchUpInside];
-    [_card addSubview:ap];
+    [sv addSubview:ap];
     y += 54;
 
     UIView *sep2 = [UIView new];
     sep2.backgroundColor = [UIColor colorWithWhite:1 alpha:0.08];
     sep2.frame = CGRectMake(16, y, cw - 32, 1);
-    [_card addSubview:sep2];
+    [sv addSubview:sep2];
     y += 13;
 
     NVCreditRow *dev = [[NVCreditRow alloc] initWithFrame:CGRectMake(16, y, cw - 32, 44)
         role:@"Developer" name:_nv_dev()
         avatarURL:[NSString stringWithFormat:@"%@.png", _nv_devurl()]
         link:_nv_devurl()];
-    [_card addSubview:dev];
+    [sv addSubview:dev];
     y += 48;
 
     NVCreditRow *con = [[NVCreditRow alloc] initWithFrame:CGRectMake(16, y, cw - 32, 44)
         role:@"Contributor" name:_nv_con()
         avatarURL:[NSString stringWithFormat:@"%@.png", _nv_conurl()]
         link:_nv_conurl()];
-    [_card addSubview:con];
+    [sv addSubview:con];
     y += 52;
 
     UILabel *love = [UILabel new];
@@ -252,11 +258,13 @@ static CAGradientLayer *_nv_grad(CGRect f) {
     love.font = [UIFont systemFontOfSize:11];
     love.textAlignment = NSTextAlignmentCenter;
     love.frame = CGRectMake(0, y, cw, 16);
-    [_card addSubview:love];
+    [sv addSubview:love];
     y += 24;
 
+    sv.contentSize = CGSizeMake(cw, y);
     CGFloat H = self.bounds.size.height;
     CGFloat ch = MIN(y, H - 60);
+    sv.frame = CGRectMake(0, 0, cw, ch);
     _card.frame = CGRectMake((W - cw) / 2, H, cw, ch);
 }
 
